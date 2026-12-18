@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10152b">
+<title>Student Smart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#f5f7ff;font-family:system-ui}
+header{padding:22px;background:linear-gradient(130deg,#202c54,#6339a0);border-radius:0 0 22px 22px}
+header b{font-size:23px}
+header p{margin:6px 0 0;color:#d9d9ee;font-size:13px}
+nav{display:flex;gap:7px;padding:12px;overflow:auto;position:sticky;top:0;background:#0b1020;z-index:2}
+button{cursor:pointer}
+nav button,.ghost{background:#18223a;color:#cbd5e1;border:1px solid #34415f;border-radius:20px;padding:9px 13px;white-space:nowrap}
+nav button.active,.primary{background:#7957ed;color:white;border:0}
+main{max-width:720px;margin:auto;padding:5px 14px 50px}
+.page{display:none}
+.page.active{display:block}
+.card,.stat{background:#151f36;border:1px solid #2a3958;border-radius:16px;padding:15px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{margin:0;background:#202d49}
+.muted{color:#aab5ce;font-size:12px}
+.big{font-size:30px;font-weight:850}
+h2{font-size:19px}
+h3{font-size:15px;margin:0 0 10px}
+input,textarea,select{width:100%;padding:11px;margin:5px 0;background:#0e162b;border:1px solid #3a496c;border-radius:10px;color:white;font:inherit}
+textarea{min-height:100px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0;flex:1}
+.primary{padding:11px 15px;border-radius:10px;font-weight:700}
+.task,.entry{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #2a3958}
+.task span,.entry span{flex:1;overflow-wrap:anywhere}
+.task input{width:19px;flex:none}
+.del{border:0;background:transparent;color:#ff9eaa;padding:7px}
+.bar{height:9px;background:#34415f;border-radius:9px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:#24c8b5;width:0}
+.empty{color:#aab5ce;font-size:13px;padding:10px 0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,150%);background:#283553;padding:12px 18px;border-radius:12px;transition:.2s}
+#toast.show{transform:translate(-50%,0)}
+footer{text-align:center;color:#8793ad;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<b>📚 Student Smart</b>
+<p>पढ़ाई को आसान बनाओ, हर दिन थोड़ा आगे बढ़ो। • Free Study Companion</p>
+</header>
+
+<nav>
+<button class="active" data-tab="home">🏠 Home</button>
+<button data-tab="planner">📅 Timetable</button>
+<button data-tab="tasks">✅ Tasks</button>
+<button data-tab="notes">📝 Notes</button>
+<button data-tab="syllabus">📚 Syllabus</button>
+<button data-tab="focus">⏱️ Focus</button>
+<button data-tab="progress">📈 Progress</button>
+</nav>
+
+<main>
+
+<section class="page active" id="home">
+<div class="card">
+<div class="muted">EXAM COUNTDOWN</div>
+<div class="big" id="count">तारीख चुनें</div>
+<div class="muted">परीक्षा की तारीख सेट करें</div>
+<div class="row">
+<input type="date" id="exam">
+<button class="primary" id="saveExam">Save</button>
+</div>
+</div>
+
+<div class="grid">
+<div class="stat">
+<div class="muted">पूरे Tasks</div>
+<div class="big" id="done">0</div>
+</div>
+<div class="stat">
+<div class="muted">कुल Tasks</div>
+<div class="big" id="total">0</div>
+</div>
+</div>
+
+<div class="card">
+<h3>आज की Progress</h3>
+<div class="bar"><i id="homebar"></i></div>
+<div class="muted" id="summary">आज के काम जोड़ो।</div>
+</div>
+
+<div class="card">
+<h3>Quick Add Task</h3>
+<div class="row">
+<input id="quick" placeholder="आज क्या पढ़ना है?">
+<button class="primary" id="quickAdd">Add</button>
+</div>
+<div id="homeTasks"></div>
+</div>
+</section>
+
+<section class="page" id="planner">
+<h2>📅 Study Timetable</h2>
+<div class="card">
+<h3>नया Session</h3>
+<input id="subject" placeholder="Subject / Chapter">
+<div class="row">
+<select id="day">
+<option>Monday</option>
+<option>Tuesday</option>
+<option>Wednesday</option>
+<option>Thursday</option>
+<option>Friday</option>
+<option>Saturday</option>
+<option>Sunday</option>
+</select>
+<input type="time" id="time" value="17:00">
+</div>
+<button class="primary" id="addSlot">Timetable में जोड़ें</button>
+</div>
+<div class="card">
+<h3>तुम्हारा Timetable</h3>
+<div id="slots" class="empty">अभी कोई session नहीं।</div>
+</div>
+</section>
+
+<section class="page" id="tasks">
+<h2>✅ Daily Tasks</h2>
+<div class="card">
+<div class="row">
+<input id="taskInput" placeholder="जैसे: Physics के 10 सवाल">
+<button class="primary" id="addTask">Add</button>
+</div>
+</div>
+<div class="card" id="taskList"></div>
+</section>
+
+<section class="page" id="notes">
+<h2>📝 Quick Notes</h2>
+<div class="card">
+<input id="noteTitle" placeholder="Note का title">
+<textarea id="noteBody" placeholder="अपने notes लिखो..."></textarea>
+<button class="primary" id="saveNote">Save Note</button>
+</div>
+<div class="card">
+<h3>Saved Notes</h3>
+<input id="noteSearch" placeholder="Notes खोजें...">
+<div id="noteList"></div>
+</div>
+</section>
+
+<section class="page" id="syllabus">
+<h2>📚 Syllabus Tracker</h2>
+<div class="card">
+<h3>नया Chapter जोड़ें</h3>
+<input id="sySubject" placeholder="Subject जैसे Physics">
+<input id="syChapter" placeholder="Chapter का नाम">
+<button class="primary" id="addChapter">Chapter जोड़ें</button>
+</div>
+<div class="card">
+<h3>तुम्हारा Syllabus</h3>
+<div class="bar"><i id="syBar"></i></div>
+<div class="muted" id="sySummary">अभी कोई chapter नहीं।</div>
+<div id="syList"></div>
+</div>
+</section>
+
+<section class="page" id="focus">
+<h2>⏱️ Focus Timer</h2>
+<div class="card" style="text-align:center">
+<div class="muted" id="focusMode">FOCUS SESSION</div>
+<div class="big" id="timerDisplay" style="font-size:52px">25:00</div>
+<div class="row">
+<button class="primary" id="timerStart">Start</button>
+<button class="ghost" id="timerPause">Pause</button>
+<button class="ghost" id="timerReset">Reset</button>
+</div>
+<p class="muted">25 मिनट पढ़ाई के बाद 5 मिनट का ब्रेक लो।</p>
+<div class="row">
+<button class="ghost" id="focus25">25 मिनट</button>
+<button class="ghost" id="break5">5 मिनट ब्रेक</button>
+</div>
+</div>
+<div class="card">
+<h3>आज का Focus Time</h3>
+<div class="big" id="focusTotal">0 मिनट</div>
+<div class="muted">Timer से पूरे किए गए focus minutes</div>
+</div>
+</section>
+
+<section class="page" id="progress">
+<h2>📈 Progress</h2>
+<div class="card">
+<div class="grid">
+<div class="stat">
+<div class="muted">Completed</div>
+<div class="big" id="pDone">0</div>
+</div>
+<div class="stat">
+<div class="muted">Pending</div>
+<div class="big" id="pPending">0</div>
+</div>
+</div>
+<div class="bar"><i id="pbar"></i></div>
+<div id="percent" class="muted">0% complete</div>
+</div>
+
+<div class="card">
+<h3>Backup</h3>
+<p class="muted">तुम्हारा data इसी browser में save होता है। Backup डाउनलोड करके सुरक्षित रख सकते हो।</p>
+<div class="row">
+<button class="ghost" id="backup">Export Backup</button>
+<button class="ghost" id="restoreBtn">Restore Backup</button>
+</div>
+<input type="file" id="restoreFile" accept="application/json" hidden>
+</div>
+</section>
+
+<footer>Student Smart • Free • Data stays on your device</footer>
+</main>
+
+<div id="toast"></div>
+
+<script>
+(()=>{
+const $=x=>document.getElementById(x);
+const K='studentSmart_v2';
+
+let d={
+tasks:[],
+slots:[],
+notes:[],
+chapters:[],
+exam:'',
+focusMinutes:0
+};
+
+try{
+let saved=localStorage.getItem(K)||localStorage.getItem('studentSmart_v1')||'{}';
+d={...d,...JSON.parse(saved)};
+}catch(e){}
+
+const save=()=>{
+localStorage.setItem(K,JSON.stringify(d));
+render();
+};
+
+const msg=s=>{
+let t=$('toast');
+t.textContent=s;
+t.classList.add('show');
+setTimeout(()=>t.classList.remove('show'),1900);
+};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+
+function taskRows(){
+return d.tasks.length?
+d.tasks.map((t,i)=>`
+<div class="task">
+<input type="checkbox" data-check="${i}" ${t.done?'checked':''}>
+<span style="${t.done?'text-decoration:line-through;opacity:.6':''}">${esc(t.text)}</span>
+<button class="del" data-del-task="${i}">✕</button>
+</div>`).join(''):
+'<div class="empty">अभी कोई task नहीं।</div>';
+}
+
+function render(){
+
+let n=d.tasks.length;
+let done=d.tasks.filter(x=>x.done).length;
+let p=n?Math.round(done/n*100):0;
+
+$('done').textContent=done;
+$('total').textContent=n;
+$('pDone').textContent=done;
+$('pPending').textContent=n-done;
+
+$('homebar').style.width=p+'%';
+$('pbar').style.width=p+'%';
+
+$('summary').textContent=`${done}/${n} tasks पूरे (${p}%)`;
+
+$('homeTasks').innerHTML=taskRows();
+$('taskList').innerHTML=taskRows();
+
+$('slots').innerHTML=d.slots.length?
+d.slots.map((x,i)=>`
+<div class="entry">
+<span><b>${esc(x.subject)}</b>
+<div class="muted">${esc(x.day)} • ${esc(x.time)}</div>
+</span>
+<button class="del" data-del-slot="${i}">✕</button>
+</div>`).join(''):
+'<div class="empty">अभी कोई session नहीं।</div>';
+
+let nq=($('noteSearch')?.value||'').toLowerCase();
+
+let filteredNotes=d.notes.map((x,i)=>({...x,_i:i}))
+.filter(x=>(x.title+' '+x.body).toLowerCase().includes(nq));
+
+$('noteList').innerHTML=filteredNotes.length?
+filteredNotes.map(x=>`
+<div class="entry">
+<span><b>${esc(x.title||'Untitled')}</b>
+<div class="muted">${esc(x.body)}</div>
+</span>
+<button class="del" data-del-note="${x._i}">✕</button>
+</div>`).join(''):
+'<div class="empty">अभी कोई note नहीं।</div>';
+
+let totalCh=d.chapters.length;
+let doneCh=d.chapters.filter(x=>x.done).length;
+let sp=totalCh?Math.round(doneCh/totalCh*100):0;
+
+$('syBar').style.width=sp+'%';
+
+$('sySummary').textContent=totalCh?
+`${doneCh}/${totalCh} chapters पूरे (${sp}%)`:
+'अभी कोई chapter नहीं।';
+
+$('syList').innerHTML=totalCh?
+d.chapters.map((c,i)=>`
+<div class="task">
+<input type="checkbox" data-chapter="${i}" ${c.done?'checked':''}>
+<span style="${c.done?'text-decoration:line-through;opacity:.6':''}">
+<b>${esc(c.subject)}</b>
+<div class="muted">${esc(c.chapter)}</div>
+</span>
+<button class="del" data-del-chapter="${i}">✕</button>
+</div>`).join(''):
+'<div class="empty">पहला chapter जोड़ो।</div>';
+
+$('focusTotal').textContent=(d.focusMinutes||0)+' मिनट';
+$('percent').textContent=p+'% complete';
+$('exam').value=d.exam;
+
+if(d.exam){
+let days=Math.ceil(
+(new Date(d.exam+'T00:00:00')-new Date(new Date().toDateString()))/86400000
+);
+$('count').textContent=days>0?
+days+' दिन बाकी':
+days===0?'आज परीक्षा है!':
+Math.abs(days)+' दिन पहले';
+}else{
+$('count').textContent='तारीख चुनें';
+}
+}
+
+function addTask(v){
+v=v.trim();
+if(!v)return msg('Task लिखो');
+
+d.tasks.push({text:v,done:false});
+
+$('quick').value='';
+$('taskInput').value='';
+
+save();
+msg('Task जोड़ दिया');
+}
+
+$('quickAdd').onclick=()=>
+$('quick').value&&addTask($('quick').value);
+
+$('addTask').onclick=()=>
+addTask($('taskInput').value);
+
+$('taskInput').onkeydown=e=>{
+if(e.key==='Enter')addTask(e.target.value);
+};
+
+$('quick').onkeydown=e=>{
+if(e.key==='Enter')addTask(e.target.value);
+};
+
+$('addSlot').onclick=()=>{
+let s=$('subject').value.trim();
+if(!s)return msg('Subject लिखो');
+
+d.slots.push({
+subject:s,
+day:$('day').value,
+time:$('time').value
+});
+
+$('subject').value='';
+save();
+msg('Timetable में जुड़ गया');
+};
+
+$('saveNote').onclick=()=>{
+let b=$('noteBody').value.trim();
+if(!b)return msg('Note लिखो');
+
+d.notes.unshift({
+title:$('noteTitle').value,
+body:b
+});
+
+$('noteTitle').value='';
+$('noteBody').value='';
+
+save();
+msg('Note save हो गया');
+};
+
+$('saveExam').onclick=()=>{
+d.exam=$('exam').value;
+save();
+msg('Exam date save हो गई');
+};
+
+document.addEventListener('change',e=>{
+if(e.target.dataset.check!==undefined){
+d.tasks[+e.target.dataset.check].done=e.target.checked;
+save();
+}
+});
+
+document.addEventListener('click',e=>{
+let t=e.target;
+
+if(t.dataset.delTask!==undefined)
+d.tasks.splice(+t.dataset.delTask,1);
+
+else if(t.dataset.delSlot!==undefined)
+d.slots.splice(+t.dataset.delSlot,1);
+
+else if(t.dataset.delNote!==undefined)
+d.notes.splice(+t.dataset.delNote,1);
+
+else if(t.dataset.delChapter!==undefined)
+d.chapters.splice(+t.dataset.delChapter,1);
+
+else return;
+
+save();
+});
+
+document.querySelectorAll('nav button').forEach(b=>{
+b.onclick=()=>{
+document.querySelectorAll('nav button').forEach(x=>
+x.classList.toggle('active',x===b)
+);
+
+document.querySelectorAll('.page').forEach(x=>
+x.classList.toggle('active',x.id===b.dataset.tab)
+);
+
+scrollTo(0,0);
+};
+});
+
+$('backup').onclick=()=>{
+let a=document.createElement('a');
+let u=URL.createObjectURL(
+new Blob([JSON.stringify(d,null,2)],{type:'application/json'})
+);
+
+a.href=u;
+a.download='student-smart-backup.json';
+a.click();
+URL.revokeObjectURL(u);
+msg('Backup तैयार');
+};
+
+$('addChapter').onclick=()=>{
+let s=$('sySubject').value.trim();
+let c=$('syChapter').value.trim();
+
+if(!s||!c)return msg('Subject और chapter दोनों लिखो');
+
+d.chapters.push({
+subject:s,
+chapter:c,
+done:false
+});
+
+$('sySubject').value='';
+$('syChapter').value='';
+
+save();
+msg('Chapter जोड़ दिया');
+};
+
+$('noteSearch').oninput=()=>render();
+
+document.addEventListener('change',e=>{
+if(e.target.dataset.chapter!==undefined){
+d.chapters[+e.target.dataset.chapter].done=e.target.checked;
+save();
+}
+});
+
+let remaining=25*60;
+let timer=null;
+let mode='focus';
+
+function showTimer(){
+let m=Math.floor(remaining/60);
+let s=remaining%60;
+
+$('timerDisplay').textContent=
+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+
+$('focusMode').textContent=
+mode==='focus'?'FOCUS SESSION':'BREAK TIME';
+}
+
+function stopTimer(){
+if(timer){
+clearInterval(timer);
+timer=null;
+}
+}
+
+function setTimer(minutes,newMode){
+stopTimer();
+mode=newMode;
+remaining=minutes*60;
+showTimer();
+}
+
+$('timerStart').onclick=()=>{
+if(timer)return;
+
+timer=setInterval(()=>{
+remaining--;
+
+if(remaining<=0){
+stopTimer();
+
+if(mode==='focus'){
+d.focusMinutes=(d.focusMinutes||0)+25;
+save();
+msg('Focus session पूरा! अब 5 मिनट ब्रेक लो।');
+}else{
+msg('Break पूरा! फिर पढ़ाई शुरू करो।');
+}
+
+setTimer(
+mode==='focus'?5:25,
+mode==='focus'?'break':'focus'
+);
+}
+
+showTimer();
+},1000);
+};
+
+$('timerPause').onclick=()=>{
+stopTimer();
+msg('Timer pause हो गया');
+};
+
+$('timerReset').onclick=()=>{
+setTimer(mode==='focus'?25:5,mode);
+};
+
+$('focus25').onclick=()=>setTimer(25,'focus');
+$('break5').onclick=()=>setTimer(5,'break');
+
+showTimer();
+
+$('restoreBtn').onclick=()=>$('restoreFile').click();
+
+$('restoreFile').onchange=async e=>{
+let f=e.target.files[0];
+if(!f)return;
+
+try{
+let imported=JSON.parse(await f.text());
+
+if(!imported||
+!Array.isArray(imported.tasks)||
+!Array.isArray(imported.notes))
+throw Error();
+
+d={...d,...imported};
+
+save();
+msg('Backup restore हो गया');
+
+}catch(err){
+msg('यह backup file सही नहीं है');
+}
+
+e.target.value='';
+};
+
+render();
+
+})();
+</script>
+</body>
+</html>
